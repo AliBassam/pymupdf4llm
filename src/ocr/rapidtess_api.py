@@ -74,22 +74,24 @@ class RapidOCR_DetOnly(RapidOCR):
         Always returns a tuple: (boxes, scores)
 
         This method is defensive: if RapidOCR changes the return
-        format of text_detector(), a clear error is raised instead
+        format of the detector, a clear error is raised instead
         of silently producing incorrect results.
         """
-        # Ensure the detector exists
-        if not hasattr(self, "text_detector") or self.text_detector is None:
-            raise RuntimeError("RapidOCR_DetOnly: No text_detector available.")
+        # rapidocr_onnxruntime >= 1.3.0 renamed text_detector -> text_det;
+        # support both names for backward compatibility.
+        detector = getattr(self, "text_det", None) or getattr(self, "text_detector", None)
+        if detector is None:
+            raise RuntimeError("RapidOCR_DetOnly: No text detector available.")
 
         # Run detection
-        result = self.text_detector(img)
+        result = detector(img)
 
         # Validate return format (RapidOCR may change this in the future)
         if isinstance(result, (list, tuple)) and len(result) >= 2:
             boxes, scores = result[0], result[1]
         else:
             raise RuntimeError(
-                f"RapidOCR_DetOnly: Unexpected return format from text_detector: {type(result)}"
+                f"RapidOCR_DetOnly: Unexpected return format from text detector: {type(result)}"
             )
 
         return boxes, scores
